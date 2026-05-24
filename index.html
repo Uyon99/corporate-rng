@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Corporate RNG - กาชาสำนักงาน</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js" defer></script>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ===== BASE STYLES ===== */
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --neon-cyan:#00f5ff;
+  --neon-pink:#ff00a8;
+  --neon-purple:#9d00ff;
+  --neon-yellow:#ffe600;
+  --neon-green:#00ff88;
+  --dark-bg:#050510;
+  --card-bg:rgba(10,10,40,0.85);
+  --glass:rgba(255,255,255,0.05);
+  --border-glow:rgba(0,245,255,0.3);
+}
+body{
+  font-family:'Kanit',sans-serif;
+  background:var(--dark-bg);
+  color:#fff;
+  min-height:100vh;
+  overflow-x:hidden;
+  position:relative;
+}
+
+/* ===== PARTICLE CANVAS ===== */
+#particleCanvas{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:0;
+}
+
+/* ===== MAIN APP ===== */
+#app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;}
+
+/* ===== LOADING SCREEN ===== */
+#loadingScreen{
+  position:fixed;inset:0;
+  background:var(--dark-bg);
+  z-index:9999;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  transition:opacity 0.5s ease;
+}
+.loading-logo{
+  font-size:3rem;font-weight:900;
+  background:linear-gradient(135deg,var(--neon-cyan),var(--neon-pink),var(--neon-purple));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  text-shadow:none;
+  animation:pulseScale 1.5s ease-in-out infinite;
+  margin-bottom:1rem;
+}
+.loading-bar-wrap{width:280px;height:6px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden;margin-top:1.5rem;}
+.loading-bar{height:100%;width:0;background:linear-gradient(90deg,var(--neon-cyan),var(--neon-pink));border-radius:99px;animation:loadBar 2s ease forwards;}
+.loading-tip{margin-top:1rem;font-size:.85rem;color:rgba(255,255,255,0.5);text-align:center;padding:0 2rem;}
+
+/* ===== NICKNAME MODAL ===== */
+#nicknameModal{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.85);
+  z-index:8888;
+  display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(8px);
+}
+.modal-card{
+  background:var(--card-bg);
+  border:1px solid var(--border-glow);
+  border-radius:20px;
+  padding:2.5rem;
+  max-width:380px;width:90%;
+  box-shadow:0 0 40px rgba(0,245,255,0.2),0 0 80px rgba(157,0,255,0.1);
+  animation:slideUp 0.4s ease;
+}
+.modal-title{font-size:1.8rem;font-weight:800;text-align:center;margin-bottom:.5rem;
+  background:linear-gradient(135deg,var(--neon-cyan),var(--neon-pink));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.modal-subtitle{text-align:center;color:rgba(255,255,255,0.5);font-size:.9rem;margin-bottom:1.5rem;}
+.neon-input{
+  width:100%;padding:.8rem 1rem;
+  background:rgba(255,255,255,0.07);
+  border:1px solid var(--border-glow);
+  border-radius:12px;
+  color:#fff;font-family:'Kanit',sans-serif;font-size:1rem;
+  outline:none;transition:all .3s ease;
+}
+.neon-input:focus{border-color:var(--neon-cyan);box-shadow:0 0 15px rgba(0,245,255,0.3);}
+.neon-btn{
+  width:100%;padding:.9rem;margin-top:1rem;
+  background:linear-gradient(135deg,var(--neon-cyan),var(--neon-purple));
+  border:none;border-radius:12px;
+  color:#000;font-family:'Kanit',sans-serif;font-size:1.1rem;font-weight:700;
+  cursor:pointer;transition:all .3s ease;
+  box-shadow:0 0 20px rgba(0,245,255,0.4);
+}
+.neon-btn:hover{transform:translateY(-2px);box-shadow:0 0 30px rgba(0,245,255,0.6);}
+.neon-btn:active{transform:translateY(0);}
+
+/* ===== TOP BAR ===== */
+#topBar{
+  background:rgba(5,5,20,0.9);
+  border-bottom:1px solid var(--border-glow);
+  padding:.75rem 1rem;
+  display:flex;align-items:center;justify-content:space-between;
+  backdrop-filter:blur(10px);
+  position:sticky;top:0;z-index:100;
+  flex-wrap:wrap;gap:.5rem;
+}
+.profile-info{display:flex;align-items:center;gap:.75rem;}
+.avatar{
+  width:44px;height:44px;border-radius:50%;
+  background:linear-gradient(135deg,var(--neon-cyan),var(--neon-purple));
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.4rem;border:2px solid var(--neon-cyan);
+  box-shadow:0 0 10px rgba(0,245,255,0.5);
+  flex-shrink:0;
+}
+.player-name{font-weight:700;font-size:1rem;color:var(--neon-cyan);}
+.player-sub{font-size:.75rem;color:rgba(255,255,255,0.5);}
+.coins-display{
+  display:flex;align-items:center;gap:.4rem;
+  background:rgba(255,230,0,0.1);
+  border:1px solid rgba(255,230,0,0.3);
+  padding:.4rem .8rem;border-radius:99px;
+  font-weight:700;font-size:1rem;color:var(--neon-yellow);
+}
+.top-actions{display:flex;align-items:center;gap:.5rem;}
+.icon-btn{
+  width:36px;height:36px;border-radius:50%;
+  background:rgba(255,255,255,0.07);border:1px solid var(--border-glow);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:1rem;transition:all .2s ease;
+}
+.icon-btn:hover{background:rgba(0,245,255,0.15);border-color:var(--neon-cyan);}
+
+/* ===== TAB NAV ===== */
+#tabNav{
+  display:flex;
+  background:rgba(5,5,20,0.8);
+  border-bottom:1px solid var(--border-glow);
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+#tabNav::-webkit-scrollbar{display:none;}
+.tab-btn{
+  flex:1;min-width:60px;
+  padding:.7rem .5rem;
+  background:transparent;border:none;
+  color:rgba(255,255,255,0.45);
+  font-family:'Kanit',sans-serif;font-size:.78rem;font-weight:600;
+  cursor:pointer;transition:all .3s ease;
+  border-bottom:2px solid transparent;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  white-space:nowrap;
+}
+.tab-btn .tab-icon{font-size:1.2rem;}
+.tab-btn.active{color:var(--neon-cyan);border-bottom-color:var(--neon-cyan);}
+.tab-btn:hover{color:rgba(0,245,255,0.7);}
+
+/* ===== CONTENT AREA ===== */
+#content{flex:1;padding:1rem;max-width:600px;margin:0 auto;width:100%;}
+
+/* ===== GLASS CARD ===== */
+.glass-card{
+  background:var(--card-bg);
+  border:1px solid var(--border-glow);
+  border-radius:16px;
+  backdrop-filter:blur(10px);
+  box-shadow:0 4px 20px rgba(0,0,0,0.4);
+}
+
+/* ===== GACHA SECTION ===== */
+.section-title{
+  font-size:1.2rem;font-weight:800;
+  text-align:center;margin-bottom:1rem;
+  background:linear-gradient(135deg,var(--neon-cyan),var(--neon-pink));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.gacha-machine{
+  text-align:center;padding:1.5rem;
+  position:relative;
+}
+.gacha-orb{
+  width:140px;height:140px;border-radius:50%;
+  margin:0 auto 1.5rem;
+  background:radial-gradient(circle at 35% 35%,rgba(0,245,255,0.4),rgba(157,0,255,0.6),rgba(5,5,20,0.9));
+  border:3px solid var(--neon-cyan);
+  box-shadow:0 0 30px rgba(0,245,255,0.5),0 0 60px rgba(157,0,255,0.3),inset 0 0 30px rgba(0,245,255,0.1);
+  display:flex;align-items:center;justify-content:center;
+  font-size:3.5rem;cursor:pointer;
+  animation:orbFloat 3s ease-in-out infinite;
+  transition:all .3s ease;
+  position:relative;overflow:hidden;
+}
+.gacha-orb::before{
+  content:'';position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 60% 25%,rgba(255,255,255,0.2),transparent 50%);
+}
+.gacha-orb:hover{
+  transform:scale(1.08);
+  box-shadow:0 0 50px rgba(0,245,255,0.8),0 0 100px rgba(157,0,255,0.5);
+}
+.pull-buttons{display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap;}
+.pull-btn{
+  padding:.7rem 1.4rem;border-radius:12px;
+  border:none;cursor:pointer;
+  font-family:'Kanit',sans-serif;font-weight:700;font-size:.9rem;
+  transition:all .3s ease;position:relative;overflow:hidden;
+}
+.pull-btn::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,0.2),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.pull-btn:hover::after{opacity:1;}
+.pull-single{
+  background:linear-gradient(135deg,#0088cc,var(--neon-cyan));
+  color:#000;box-shadow:0 0 15px rgba(0,245,255,0.4);
+}
+.pull-ten{
+  background:linear-gradient(135deg,var(--neon-purple),var(--neon-pink));
+  color:#fff;box-shadow:0 0 15px rgba(157,0,255,0.4);
+}
+.pull-btn:hover{transform:translateY(-3px);}
+.pull-btn:active{transform:translateY(0);}
+.pull-cost{font-size:.75rem;opacity:.8;display:block;}
+
+/* ===== MEME QUOTE ===== */
+.meme-quote{
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:12px;padding:.75rem 1rem;
+  font-size:.85rem;color:rgba(255,255,255,0.6);
+  text-align:center;font-style:italic;
+  margin-bottom:1rem;
+}
+
+/* ===== FREE COINS AREA ===== */
+.free-coin-btn{
+  background:linear-gradient(135deg,#1a6b00,var(--neon-green));
+  color:#000;font-family:'Kanit',sans-serif;font-weight:700;
+  padding:.7rem 1.5rem;border-radius:12px;border:none;
+  cursor:pointer;font-size:.9rem;transition:all .3s ease;
+  box-shadow:0 0 15px rgba(0,255,136,0.3);
+}
+.free-coin-btn:hover{transform:translateY(-2px);box-shadow:0 0 25px rgba(0,255,136,0.5);}
+.free-coin-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+.topup-btn{
+  background:linear-gradient(135deg,#cc6600,var(--neon-yellow));
+  color:#000;font-family:'Kanit',sans-serif;font-weight:700;
+  padding:.7rem 1.5rem;border-radius:12px;border:none;
+  cursor:pointer;font-size:.9rem;transition:all .3s ease;
+  box-shadow:0 0 15px rgba(255,230,0,0.3);
+}
+.topup-btn:hover{transform:translateY(-2px);box-shadow:0 0 25px rgba(255,230,0,0.5);}
+
+/* ===== GACHA ANIMATION OVERLAY ===== */
+#gachaOverlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.95);
+  z-index:5000;
+  display:none;flex-direction:column;
+  align-items:center;justify-content:center;
+  backdrop-filter:blur(4px);
+}
+.gacha-status-text{
+  font-size:1.3rem;font-weight:700;
+  color:var(--neon-cyan);
+  text-align:center;
+  animation:textGlow 1s ease-in-out infinite alternate;
+  margin-bottom:2rem;
+}
+.gacha-spinner{
+  width:80px;height:80px;border-radius:50%;
+  border:4px solid rgba(0,245,255,0.2);
+  border-top-color:var(--neon-cyan);
+  animation:spin 0.8s linear infinite;
+  margin:0 auto 1.5rem;
+}
+.skip-btn{
+  margin-top:1.5rem;
+  background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);
+  color:rgba(255,255,255,0.6);padding:.5rem 1.5rem;
+  border-radius:99px;cursor:pointer;font-family:'Kanit',sans-serif;
+  font-size:.85rem;transition:all .2s;
+}
+.skip-btn:hover{background:rgba(255,255,255,0.15);}
+
+/* ===== RESULT CARDS ===== */
+#resultOverlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.92);
+  z-index:5000;
+  display:none;flex-direction:column;
+  align-items:center;justify-content:center;
+  backdrop-filter:blur(8px);
+  overflow-y:auto;padding:1rem;
+}
+.result-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(130px,1fr));
+  gap:.75rem;max-width:560px;width:100%;
+  animation:slideUp 0.4s ease;
+}
+.result-card{
+  border-radius:14px;padding:1rem .75rem;
+  text-align:center;position:relative;
+  animation:cardPop 0.3s ease backwards;
+  cursor:pointer;
+  overflow:hidden;
+}
+.result-card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,0.1),transparent);
+  border-radius:14px;
+}
+.result-card .char-emoji{font-size:2.2rem;margin-bottom:.4rem;display:block;}
+.result-card .char-name{font-size:.72rem;font-weight:600;line-height:1.3;margin-bottom:.3rem;}
+.result-card .char-rarity-badge{
+  font-size:.65rem;font-weight:700;padding:.2rem .5rem;
+  border-radius:99px;display:inline-block;
+}
+.result-card.new-char::after{
+  content:'ใหม่!';position:absolute;top:6px;right:6px;
+  background:var(--neon-pink);color:#fff;
+  font-size:.6rem;font-weight:700;
+  padding:.1rem .4rem;border-radius:99px;
+}
+.close-result-btn{
+  margin-top:1.5rem;
+  background:linear-gradient(135deg,var(--neon-cyan),var(--neon-purple));
+  color:#000;font-family:'Kanit',sans-serif;font-weight:700;
+  padding:.8rem 2.5rem;border-radius:12px;border:none;
+  cursor:pointer;font-size:1rem;
+  box-shadow:0 0 20px rgba(0,245,255,0.4);
+  transition:all .3s;
+}
+.close-result-btn:hover{transform:translateY(-2px);}
+
+/* Rarity card styles */
+.card-common{background:linear-gradient(135deg,rgba(80,80,100,0.8),rgba(40,40,60,0.9));border:1px solid rgba(150,150,180,0.4);}
+.card-rare{background:linear-gradient(135deg,rgba(0,60,140,0.8),rgba(0,20,80,0.9));border:1px solid rgba(0,120,255,0.6);box-shadow:0 0 15px rgba(0,120,255,0.3);}
+.card-ssr{background:linear-gradient(135deg,rgba(120,0,140,0.8),rgba(60,0,100,0.9));border:1px solid rgba(200,0,255,0.6);box-shadow:0 0 20px rgba(200,0,255,0.4);}
+.card-ur{background:linear-gradient(135deg,rgba(180,80,0,0.8),rgba(100,40,0,0.9));border:1px solid rgba(255,160,0,0.6);box-shadow:0 0 25px rgba(255,160,0,0.5);}
+.card-mythic{
+  background:linear-gradient(135deg,rgba(255,0,100,0.3),rgba(255,200,0,0.3),rgba(0,200,255,0.3));
+  border:1px solid rgba(255,255,255,0.5);
+  box-shadow:0 0 30px rgba(255,0,200,0.6),0 0 60px rgba(0,200,255,0.4);
+  animation:mythicGlow 1s ease-in-out infinite alternate;
+}
+.badge-common{background:rgba(150,150,180,0.3);color:#aaa;}
+.badge-rare{background:rgba(0,120,255,0.3);color:#5af;}
+.badge-ssr{background:rgba(200,0,255,0.3);color:#e44fff;}
+.badge-ur{background:rgba(255,160,0,0.3);color:#ffa500;}
+.badge-mythic{background:linear-gradient(135deg,rgba(255,0,200,0.5),rgba(255,200,0,0.5));color:#fff;}
+
+/* ===== COLLECTION ===== */
+.filter-row{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem;}
+.filter-chip{
+  padding:.35rem .8rem;border-radius:99px;
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.12);
+  font-family:'Kanit',sans-serif;font-size:.8rem;
+  cursor:pointer;transition:all .2s;color:rgba(255,255,255,0.6);
+}
+.filter-chip.active{border-color:var(--neon-cyan);color:var(--neon-cyan);background:rgba(0,245,255,0.1);}
+.search-input{
+  width:100%;padding:.6rem 1rem;
+  background:rgba(255,255,255,0.07);
+  border:1px solid rgba(255,255,255,0.12);
+  border-radius:10px;color:#fff;
+  font-family:'Kanit',sans-serif;font-size:.9rem;
+  outline:none;margin-bottom:1rem;transition:all .3s;
+}
+.search-input:focus{border-color:var(--neon-cyan);box-shadow:0 0 10px rgba(0,245,255,0.2);}
+.collection-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(90px,1fr));
+  gap:.6rem;
+}
+.col-card{
+  border-radius:12px;padding:.75rem .5rem;
+  text-align:center;position:relative;
+  transition:all .3s;
+}
+.col-card:hover{transform:translateY(-3px);}
+.col-card.locked{filter:grayscale(1) brightness(.3);}
+.col-card .char-emoji{font-size:1.8rem;display:block;margin-bottom:.3rem;}
+.col-card .char-name{font-size:.65rem;font-weight:600;line-height:1.2;}
+.col-card .char-count{
+  position:absolute;top:4px;right:4px;
+  background:rgba(0,0,0,0.5);border-radius:99px;
+  font-size:.6rem;font-weight:700;padding:.1rem .35rem;
+  color:var(--neon-yellow);
+}
+
+/* ===== LEADERBOARD ===== */
+.lb-card{
+  border-radius:14px;padding:1rem;margin-bottom:.75rem;
+  display:flex;align-items:center;gap:1rem;
+  position:relative;overflow:hidden;
+}
+.lb-rank{font-size:1.5rem;font-weight:900;min-width:36px;text-align:center;}
+.lb-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;}
+.lb-info{flex:1;}
+.lb-name{font-weight:700;font-size:.95rem;}
+.lb-detail{font-size:.75rem;color:rgba(255,255,255,0.5);}
+.lb-score{font-size:1.1rem;font-weight:800;color:var(--neon-yellow);}
+.rank-1{background:linear-gradient(135deg,rgba(255,200,0,0.2),rgba(255,150,0,0.1));border:1px solid rgba(255,200,0,0.4);}
+.rank-2{background:linear-gradient(135deg,rgba(180,180,200,0.2),rgba(120,120,150,0.1));border:1px solid rgba(180,180,200,0.3);}
+.rank-3{background:linear-gradient(135deg,rgba(180,90,0,0.2),rgba(120,60,0,0.1));border:1px solid rgba(180,90,0,0.4);}
+.rank-other{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);}
+
+/* ===== STATS ===== */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;}
+.stat-card{
+  border-radius:14px;padding:1rem;text-align:center;
+  background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);
+}
+.stat-value{font-size:1.6rem;font-weight:800;color:var(--neon-cyan);}
+.stat-label{font-size:.75rem;color:rgba(255,255,255,0.5);margin-top:.2rem;}
+
+/* ===== SHOP OVERLAY ===== */
+#shopOverlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.88);
+  z-index:4000;
+  display:none;align-items:center;justify-content:center;
+  backdrop-filter:blur(8px);
+  padding:1rem;
+}
+.shop-card{
+  background:rgba(10,5,30,0.95);
+  border:1px solid rgba(255,230,0,0.4);
+  border-radius:20px;padding:1.5rem;
+  max-width:420px;width:100%;
+  box-shadow:0 0 40px rgba(255,230,0,0.2);
+}
+.shop-title{font-size:1.6rem;font-weight:900;text-align:center;margin-bottom:.3rem;color:var(--neon-yellow);}
+.shop-subtitle{text-align:center;color:rgba(255,255,255,0.5);font-size:.85rem;margin-bottom:1.2rem;}
+.pack-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;}
+.pack-btn{
+  border-radius:14px;padding:1rem .75rem;text-align:center;
+  cursor:pointer;border:none;font-family:'Kanit',sans-serif;
+  transition:all .3s;position:relative;overflow:hidden;
+}
+.pack-btn:hover{transform:translateY(-3px);}
+.pack-name{font-size:.9rem;font-weight:700;color:#fff;display:block;margin-bottom:.3rem;}
+.pack-coins{font-size:1.1rem;font-weight:900;color:var(--neon-yellow);display:block;}
+.pack-price{font-size:.7rem;color:rgba(255,255,255,0.5);display:block;margin-top:.2rem;}
+.pack-intern{background:linear-gradient(135deg,#1a3a5c,#0d2040);}
+.pack-overtime{background:linear-gradient(135deg,#3a1a5c,#200d40);}
+.pack-ceo{background:linear-gradient(135deg,#5c3a00,#402a00);}
+.pack-mythic{background:linear-gradient(135deg,#5c001a,rgba(255,0,100,0.3));}
+.close-shop-btn{
+  width:100%;margin-top:1rem;padding:.7rem;
+  background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);
+  color:rgba(255,255,255,0.7);font-family:'Kanit',sans-serif;font-size:.9rem;
+  border-radius:10px;cursor:pointer;transition:all .2s;
+}
+.close-shop-btn:hover{background:rgba(255,255,255,0.12);}
+
+/* ===== ANNOUNCEMENT BANNER ===== */
+#announcement{
+  position:fixed;top:80px;left:50%;transform:translateX(-50%) translateY(-100px);
+  z-index:3000;
+  background:linear-gradient(135deg,rgba(255,0,200,0.9),rgba(255,200,0,0.9));
+  padding:.7rem 1.5rem;border-radius:99px;
+  font-weight:700;font-size:.9rem;color:#000;
+  white-space:nowrap;
+  transition:transform .5s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow:0 0 30px rgba(255,0,200,0.6);
+  max-width:90vw;white-space:normal;text-align:center;
+}
+#announcement.show{transform:translateX(-50%) translateY(0);}
+
+/* ===== FLOATING COINS ===== */
+.floating-coin{
+  position:fixed;pointer-events:none;z-index:9000;
+  font-size:1.2rem;font-weight:700;color:var(--neon-yellow);
+  animation:floatUp 1.5s ease forwards;
+}
+
+/* ===== NOTIFICATIONS ===== */
+.toast{
+  position:fixed;bottom:80px;right:1rem;z-index:6000;
+  background:rgba(10,10,40,0.95);
+  border:1px solid var(--border-glow);
+  border-radius:12px;padding:.7rem 1rem;
+  font-size:.85rem;font-weight:600;
+  box-shadow:0 4px 20px rgba(0,0,0,0.5);
+  animation:toastIn .3s ease,toastOut .3s ease 2.7s forwards;
+  max-width:280px;
+}
+
+/* ===== DAILY REWARD OVERLAY ===== */
+#dailyOverlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.88);
+  z-index:4500;display:none;
+  align-items:center;justify-content:center;
+  backdrop-filter:blur(8px);padding:1rem;
+}
+.daily-card{
+  background:rgba(10,5,30,0.95);
+  border:1px solid rgba(0,245,255,0.4);
+  border-radius:20px;padding:2rem;
+  max-width:340px;width:100%;text-align:center;
+  box-shadow:0 0 40px rgba(0,245,255,0.2);
+  animation:slideUp .4s ease;
+}
+
+/* ===== PULL HISTORY ===== */
+.history-item{
+  display:flex;align-items:center;gap:.75rem;
+  padding:.6rem;border-radius:10px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(255,255,255,0.06);
+  margin-bottom:.4rem;
+  font-size:.82rem;
+}
+.history-emoji{font-size:1.3rem;}
+.history-info{flex:1;}
+.history-name{font-weight:600;}
+.history-rarity{font-size:.7rem;color:rgba(255,255,255,0.4);}
+
+/* ===== ACHIEVEMENT BADGES ===== */
+.achievement-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;}
+.achievement-card{
+  border-radius:12px;padding:.8rem;text-align:center;
+  background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);
+  transition:all .3s;
+}
+.achievement-card.unlocked{border-color:var(--neon-yellow);background:rgba(255,230,0,0.08);}
+.achievement-card.unlocked:hover{transform:translateY(-2px);}
+.ach-icon{font-size:1.8rem;display:block;margin-bottom:.3rem;}
+.ach-name{font-size:.75rem;font-weight:700;}
+.ach-desc{font-size:.65rem;color:rgba(255,255,255,0.4);margin-top:.2rem;}
+.ach-locked{filter:grayscale(1);opacity:.3;}
+
+/* ===== ANIMATIONS ===== */
+@keyframes pulseScale{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
+@keyframes loadBar{0%{width:0;}60%{width:80%;}100%{width:100%;}}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes orbFloat{0%,100%{transform:translateY(0) rotate(0deg);}50%{transform:translateY(-8px) rotate(5deg);}}
+@keyframes textGlow{from{text-shadow:0 0 10px rgba(0,245,255,0.5);}to{text-shadow:0 0 25px rgba(0,245,255,1),0 0 50px rgba(0,245,255,0.5);}}
+@keyframes mythicGlow{from{box-shadow:0 0 20px rgba(255,0,200,0.5),0 0 40px rgba(0,200,255,0.3);}to{box-shadow:0 0 40px rgba(255,0,200,0.9),0 0 80px rgba(0,200,255,0.6),0 0 120px rgba(255,200,0,0.3);}}
+@keyframes cardPop{from{transform:scale(0.5);opacity:0;}to{transform:scale(1);opacity:1;}}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0);}100%{opacity:0;transform:translateY(-80px);}}
+@keyframes toastIn{from{transform:translateX(50px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+@keyframes toastOut{from{opacity:1;}to{opacity:0;}}
+@keyframes rainbow{0%{filter:hue-rotate(0deg);}100%{filter:hue-rotate(360deg);}}
+@keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-8px);}40%{transform:translateX(8px);}60%{transform:translateX(-4px);}80%{transform:translateX(4px);}}
+@keyframes shine{0%{background-position:-200% center;}100%{background-position:200% center;}}
+@keyframes progressFill{from{width:0}to{width:var(--w)}}
+.screen-shake{animation:shake .4s ease;}
+
+/* ===== PROGRESS BAR ===== */
+.progress-bar-wrap{
+  height:6px;background:rgba(255,255,255,0.08);
+  border-radius:99px;overflow:hidden;
+}
+.progress-bar-fill{
+  height:100%;border-radius:99px;transition:width .8s ease;
+  background:linear-gradient(90deg,var(--neon-cyan),var(--neon-purple));
+}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:400px){
+  .result-grid{grid-template-columns:repeat(3,1fr);}
+  .loading-logo{font-size:2.2rem;}
+  .stat-grid{grid-template-columns:1fr 1fr;}
+}
+
+/* ===== AUTO PULL BUTTON ===== */
+.auto-btn{
+  background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);
+  color:rgba(255,255,255,0.7);font-family:'Kanit',sans-serif;font-size:.8rem;
+  padding:.5rem 1rem;border-radius:99px;cursor:pointer;transition:all .2s;
+}
+.auto-btn.active{border-color:var(--neon-pink);color:var(--neon-pink);background:rgba(255,0,168,0.1);}
+.auto-btn:hover{background:rgba(255,255,255,0.1);}
+
+/* ===== SECTION HEADERS ===== */
+.section-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:1rem;
+}
+.section-header h2{
+  font-size:1.1rem;font-weight:800;
+  background:linear-gradient(135deg,var(--neon-cyan),var(--neon-purple));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+/* ===== RAINBOW FLASH ===== */
+#rainbowFlash{
+  position:fixed;inset:0;z-index:4999;pointer-events:none;
+  background:transparent;opacity:0;
+  transition:opacity .1s;
+}
+
+/* ===== SCROLL AREA ===== */
+.scroll-area{max-height:300px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(0,245,255,0.3) transparent;}
+.scroll-area::-webkit-scrollbar{width:4px;}
+.scroll-area::-webkit-scrollbar-thumb{background:rgba(0,245,255,0.3);border-radius:99px;}
+
+/* ===== LUCK BAR ===== */
+.luck-display{
+  display:flex;align-items:center;gap:.5rem;
+  font-size:.8rem;color:rgba(255,255,255,0.5);
+}
+.luck-num{color:var(--neon-green);font-weight:700;}
+</style>
+</head>
+<body>
+
+<!-- Particle Canvas -->
+<canvas id="particleCanvas"></canvas>
+
+<!-- Rainbow Flash -->
+<div id="rainbowFlash"></div>
+
+<!-- Loading Screen -->
+<div id="loadingScreen">
+  <div class="loading-logo">🎰 Corporate RNG</div>
+  <div style="color:rgba(255,255,255,0.5);font-size:.9rem;margin-top:.5rem;">กาชาสำนักงานที่คุณรอคอย</div>
+  <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
+  <div class="loading-tip" id="loadingTip">กำลังโหลดข้อมูลพนักงาน...</div>
+</div>
+
+<!-- Nickname Modal -->
+<div id="nicknameModal" style="display:none;">
+  <div class="modal-card">
+    <div style="text-align:center;font-size:3rem;margin-bottom:.5rem;">🏢</div>
+    <div class="modal-title">Corporate RNG</div>
+    <div class="modal-subtitle">กาชาสำนักงานสุดฮา<br>ยินดีต้อนรับพนักงานใหม่!</div>
+    <input class="neon-input" id="nicknameInput" placeholder="ใส่ชื่อเล่นของคุณ..." maxlength="16">
+    <button class="neon-btn" onclick="submitNickname()">🚀 เข้าร่วมบริษัท</button>
+    <div style="text-align:center;margin-top:.75rem;font-size:.75rem;color:rgba(255,255,255,0.3);">ข้อมูลบันทึกใน LocalStorage ของคุณเท่านั้น</div>
+  </div>
+</div>
+
+<!-- Daily Reward Overlay -->
+<div id="dailyOverlay">
+  <div class="daily-card">
+    <div style="font-size:3rem;margin-bottom:.5rem;">🎁</div>
+    <div style="font-size:1.4rem;font-weight:800;color:var(--neon-yellow);margin-bottom:.3rem;">รางวัลประจำวัน!</div>
+    <div style="color:rgba(255,255,255,0.6);font-size:.85rem;margin-bottom:1.2rem;">เข้ามาทำงานทุกวัน รับเหรียญฟรี!</div>
+    <div id="dailyRewardAmount" style="font-size:2rem;font-weight:900;color:var(--neon-cyan);">+500 🪙</div>
+    <div id="dailyStreakText" style="color:rgba(255,255,255,0.5);font-size:.8rem;margin-top:.3rem;margin-bottom:1.2rem;">วันที่ 1</div>
+    <button class="neon-btn" onclick="claimDaily()" style="margin-top:0;">รับรางวัล!</button>
+  </div>
+</div>
+
+<!-- Shop Overlay -->
+<div id="shopOverlay">
+  <div class="shop-card">
+    <div class="shop-title">💰 เติมเหรียญ</div>
+    <div class="shop-subtitle">เลือกแพ็กที่ต้องการ (ฟรี! ไม่มีเงินจริง)</div>
+    <div class="pack-grid">
+      <button class="pack-btn pack-intern" onclick="buyPack('intern')">
+        <span class="pack-name">📋 Intern Pack</span>
+        <span class="pack-coins">+1,000 🪙</span>
+        <span class="pack-price">ราคา: ทำงานฟรี</span>
+      </button>
+      <button class="pack-btn pack-overtime" onclick="buyPack('overtime')">
+        <span class="pack-name">🌙 Overtime Pack</span>
+        <span class="pack-coins">+5,000 🪙</span>
+        <span class="pack-price">ราคา: เวลาชีวิต</span>
+      </button>
+      <button class="pack-btn pack-ceo" onclick="buyPack('ceo')">
+        <span class="pack-name">👔 CEO Pack</span>
+        <span class="pack-coins">+20,000 🪙</span>
+        <span class="pack-price">ราคา: ตับของคุณ</span>
+      </button>
+      <button class="pack-btn pack-mythic" onclick="buyPack('mythic')">
+        <span class="pack-name">✨ Mythic Pack</span>
+        <span class="pack-coins">+99,999 🪙</span>
+        <span class="pack-price">ราคา: วิญญาณ</span>
+      </button>
+    </div>
+    <button class="close-shop-btn" onclick="closeShop()">❌ ปิด (กลับไปทำงาน)</button>
+  </div>
+</div>
+
+<!-- Gacha Animation Overlay -->
+<div id="gachaOverlay">
+  <div style="font-size:4rem;margin-bottom:1rem;animation:orbFloat 1s ease-in-out infinite;">🎰</div>
+  <div class="gacha-status-text" id="gachaStatusText">กำลังสแกนข้อมูลพนักงาน...</div>
+  <div class="gacha-spinner"></div>
+  <button class="skip-btn" onclick="skipAnimation()">⏭ ข้ามแอนิเมชัน</button>
+</div>
+
+<!-- Result Overlay -->
+<div id="resultOverlay">
+  <div style="margin-bottom:1rem;text-align:center;">
+    <div style="font-size:1.3rem;font-weight:800;color:var(--neon-cyan);">🎊 ผลการสุ่ม!</div>
+    <div id="resultSummary" style="font-size:.8rem;color:rgba(255,255,255,0.5);margin-top:.3rem;"></div>
+  </div>
+  <div class="result-grid" id="resultGrid"></div>
+  <button class="close-result-btn" onclick="closeResult()">✅ รับทราบ</button>
+</div>
+
+<!-- Announcement Banner -->
+<div id="announcement"></div>
+
+<!-- Main App -->
+<div id="app" style="display:none;">
+
+  <!-- Top Bar -->
+  <div id="topBar">
+    <div class="profile-info">
+      <div class="avatar" id="playerAvatar">😊</div>
+      <div>
+        <div class="player-name" id="playerNameDisplay">-</div>
+        <div class="player-sub" id="playerSubDisplay">กำลังโหลด...</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;">
+      <div class="coins-display" id="coinsDisplay">
+        🪙 <span id="coinsAmount">0</span>
+      </div>
+      <div class="top-actions">
+        <div class="icon-btn" onclick="toggleMute()" id="muteBtn" title="เสียง">🔊</div>
+        <div class="icon-btn" onclick="showShop()" title="เติมเหรียญ">💳</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Navigation -->
+  <div id="tabNav">
+    <button class="tab-btn active" onclick="switchTab('gacha')" id="tab-gacha">
+      <span class="tab-icon">🎰</span>กาชา
+    </button>
+    <button class="tab-btn" onclick="switchTab('collection')" id="tab-collection">
+      <span class="tab-icon">📦</span>คอลเล็กชัน
+    </button>
+    <button class="tab-btn" onclick="switchTab('leaderboard')" id="tab-leaderboard">
+      <span class="tab-icon">🏆</span>อันดับ
+    </button>
+    <button class="tab-btn" onclick="switchTab('stats')" id="tab-stats">
+      <span class="tab-icon">📊</span>สถิติ
+    </button>
+    <button class="tab-btn" onclick="switchTab('rewards')" id="tab-rewards">
+      <span class="tab-icon">🎁</span>รางวัล
+    </button>
+  </div>
+
+  <!-- Content -->
+  <div id="content">
+
+    <!-- GACHA TAB -->
+    <div id="tab-content-gacha">
+
+      <!-- Meme Quote -->
+      <div class="meme-quote" id="memeQuote">"กำลังโหลดความโชคดี..."</div>
+
+      <!-- Gacha Machine -->
+      <div class="glass-card gacha-machine" style="margin-bottom:1rem;">
+        <div class="gacha-orb" id="gachaOrb" onclick="singlePull()">🎰</div>
+        <div class="pull-buttons">
+          <button class="pull-btn pull-single" onclick="singlePull()">
+            🎲 สุ่ม x1
+            <span class="pull-cost">100 🪙</span>
+          </button>
+          <button class="pull-btn pull-ten" onclick="tenPull()">
+            💥 สุ่ม x10
+            <span class="pull-cost">900 🪙</span>
+          </button>
+        </div>
+        <div style="display:flex;gap:.5rem;justify-content:center;margin-top:.75rem;flex-wrap:wrap;">
+          <button class="auto-btn" id="autoBtn" onclick="toggleAutoPull()">🔄 Auto x10</button>
+          <button class="free-coin-btn" id="freeCoinBtn" onclick="getFreeCoins()">🎁 เหรียญฟรี</button>
+          <button class="topup-btn" onclick="showShop()">💳 เติมเหรียญ</button>
+        </div>
+        <div id="freeTimer" style="font-size:.75rem;color:rgba(255,255,255,0.4);margin-top:.5rem;text-align:center;"></div>
+      </div>
+
+      <!-- Rates Display -->
+      <div class="glass-card" style="padding:1rem;margin-bottom:1rem;">
+        <div style="font-size:.9rem;font-weight:700;margin-bottom:.6rem;color:rgba(255,255,255,0.8);">📊 อัตราการสุ่ม</div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:.3rem;text-align:center;">
+          <div><div style="font-size:.7rem;color:#aaa;">Common</div><div style="font-size:.85rem;font-weight:700;color:#bbb;">60%</div></div>
+          <div><div style="font-size:.7rem;color:#5af;">Rare</div><div style="font-size:.85rem;font-weight:700;color:#5af;">25%</div></div>
+          <div><div style="font-size:.7rem;color:#e44f;">SSR</div><div style="font-size:.85rem;font-weight:700;color:#e44f;">10%</div></div>
+          <div><div style="font-size:.7rem;color:#fa0;">UR</div><div style="font-size:.85rem;font-weight:700;color:#fa0;">4%</div></div>
+          <div><div style="font-size:.7rem;color:#f0f;">Mythic</div><div style="font-size:.85rem;font-weight:700;color:#f0f;">1%</div></div>
+        </div>
+      </div>
+
+      <!-- Pull History -->
+      <div class="glass-card" style="padding:1rem;">
+        <div class="section-header">
+          <h2>📜 ประวัติการสุ่ม</h2>
+          <button onclick="clearHistory()" style="font-size:.7rem;color:rgba(255,255,255,0.3);background:none;border:none;cursor:pointer;">ล้าง</button>
+        </div>
+        <div class="scroll-area" id="pullHistory">
+          <div style="text-align:center;color:rgba(255,255,255,0.3);font-size:.85rem;padding:1rem;">ยังไม่มีประวัติการสุ่ม</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLLECTION TAB -->
+    <div id="tab-content-collection" style="display:none;">
+      <div class="glass-card" style="padding:1rem;margin-bottom:1rem;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;">
+          <div style="font-size:.9rem;font-weight:700;">คอลเล็กชัน</div>
+          <div style="font-size:.85rem;color:var(--neon-cyan);" id="collectionProgress">0 / 52</div>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="collectionProgressBar" style="width:0%"></div>
+        </div>
+      </div>
+      <input class="search-input" id="collectionSearch" placeholder="🔍 ค้นหาพนักงาน..." oninput="renderCollection()">
+      <div class="filter-row" id="filterRow">
+        <button class="filter-chip active" data-filter="all" onclick="setFilter('all')">ทั้งหมด</button>
+        <button class="filter-chip" data-filter="common" onclick="setFilter('common')">Common</button>
+        <button class="filter-chip" data-filter="rare" onclick="setFilter('rare')">Rare</button>
+        <button class="filter-chip" data-filter="ssr" onclick="setFilter('ssr')">SSR</button>
+        <button class="filter-chip" data-filter="ur" onclick="setFilter('ur')">UR</button>
+        <button class="filter-chip" data-filter="mythic" onclick="setFilter('mythic')">Mythic</button>
+      </div>
+      <div class="collection-grid" id="collectionGrid"></div>
+    </div>
+
+    <!-- LEADERBOARD TAB -->
+    <div id="tab-content-leaderboard" style="display:none;">
+      <div class="glass-card" style="padding:1rem;margin-bottom:1rem;text-align:center;">
+        <div style="font-size:.8rem;color:rgba(255,255,255,0.4);">รีเซ็ตทุกเที่ยงคืน • <span id="lbResetTime"></span></div>
+      </div>
+      <div style="display:flex;gap:.5rem;margin-bottom:1rem;">
+        <button class="filter-chip active" id="lb-tab-score" onclick="switchLbTab('score')">🏆 คะแนนสูงสุด</button>
+        <button class="filter-chip" id="lb-tab-pulls" onclick="switchLbTab('pulls')">🎲 ดึงมากสุด</button>
+        <button class="filter-chip" id="lb-tab-mythic" onclick="switchLbTab('mythic')">✨ Mythic</button>
+      </div>
+      <div id="leaderboardContent"></div>
+    </div>
+
+    <!-- STATS TAB -->
+    <div id="tab-content-stats" style="display:none;">
+      <div style="font-size:1.1rem;font-weight:800;color:var(--neon-cyan);margin-bottom:1rem;text-align:center;">📊 สถิติของคุณ</div>
+      <div class="stat-grid" style="margin-bottom:1rem;">
+        <div class="stat-card"><div class="stat-value" id="stat-pulls">0</div><div class="stat-label">จำนวนการสุ่ม</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-spent">0</div><div class="stat-label">เหรียญใช้ไป</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-mythic">0</div><div class="stat-label">จำนวน Mythic</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-luck">0%</div><div class="stat-label">% โชค (SR+)</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-collected">0</div><div class="stat-label">เก็บได้แล้ว</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-best">-</div><div class="stat-label">หายากสูงสุด</div></div>
+      </div>
+      <div class="glass-card" style="padding:1rem;margin-bottom:1rem;">
+        <div style="font-size:.9rem;font-weight:700;margin-bottom:.75rem;color:rgba(255,255,255,0.8);">🏅 ความสำเร็จ</div>
+        <div class="achievement-grid" id="achievementGrid"></div>
+      </div>
+    </div>
+
+    <!-- REWARDS TAB -->
+    <div id="tab-content-rewards" style="display:none;">
+      <div class="glass-card" style="padding:1.2rem;margin-bottom:1rem;text-align:center;">
+        <div style="font-size:2rem;margin-bottom:.5rem;">📅</div>
+        <div style="font-size:1rem;font-weight:700;margin-bottom:.3rem;">รางวัลประจำวัน</div>
+        <div id="dailyStatusText" style="font-size:.85rem;color:rgba(255,255,255,0.5);margin-bottom:1rem;">โหลดข้อมูล...</div>
+        <button class="neon-btn" id="claimDailyBtn" onclick="claimDailyManual()" style="max-width:200px;margin:0 auto;">รับรางวัล!</button>
+      </div>
+      <div class="glass-card" style="padding:1rem;margin-bottom:1rem;">
+        <div style="font-size:.9rem;font-weight:700;margin-bottom:.75rem;color:rgba(255,255,255,0.8);">🔥 ข้อมูลออฟฟิศ</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;font-size:.8rem;color:rgba(255,255,255,0.6);">
+          <div>เหรียญสุทธิ: <span id="info-coins" style="color:var(--neon-yellow);">0</span></div>
+          <div>Streak: <span id="info-streak" style="color:var(--neon-green);">0 วัน</span></div>
+          <div>สุ่มวันนี้: <span id="info-today-pulls" style="color:var(--neon-cyan);">0 ครั้ง</span></div>
+          <div>Score: <span id="info-score" style="color:var(--neon-pink);">0</span></div>
+        </div>
+      </div>
+      <div class="glass-card" style="padding:1rem;">
+        <div style="font-size:.9rem;font-weight:700;margin-bottom:.75rem;color:rgba(255,255,255,0.8);">💬 คำพูดน่ารู้</div>
+        <div id="quotesList" style="display:flex;flex-direction:column;gap:.5rem;"></div>
+      </div>
+    </div>
+
+  </div><!-- end #content -->
+</div><!-- end #app -->
+
+<script>
+// =============================================
+// CHARACTER DATA - All 52 characters
+// =============================================
+const CHARACTERS = [
+  // COMMON (60%) - score 10-50
+  {id:'c01',name:'พนักงานหลับในประชุม',emoji:'😴',rarity:'common',score:10,desc:'เชี่ยวชาญการนอนหลับขณะตาเปิด'},
+  {id:'c02',name:'นักบุกเบิกชานมไข่มุก',emoji:'🧋',rarity:'common',score:12,desc:'ไม่มีชานมไม่มีงาน'},
+  {id:'c03',name:'ผู้ตอบช้าแห่งองค์กร',emoji:'🐌',rarity:'common',score:11,desc:'อ่านแล้วแต่ยังคิดอยู่ (3 วัน)'},
+  {id:'c04',name:'นักสะสมขนมในออฟฟิศ',emoji:'🍪',rarity:'common',score:15,desc:'ลิ้นชักเต็มไปด้วยขนม'},
+  {id:'c05',name:'ผู้เกลียดวันจันทร์',emoji:'😫',rarity:'common',score:10,desc:'โควต้าบ่นวันจันทร์เกิน 9999'},
+  {id:'c06',name:'นักเปลี่ยนพื้นหลัง Zoom',emoji:'🌴',rarity:'common',score:13,desc:'วันนี้ชายหาด พรุ่งนี้อวกาศ'},
+  {id:'c07',name:'ผู้เชี่ยวชาญเครื่องพิมพ์พัง',emoji:'🖨️',rarity:'common',score:14,desc:'เครื่องพิมพ์พังทุกครั้งที่เขาแตะ'},
+  {id:'c08',name:'นักสะสมปากกา',emoji:'✏️',rarity:'common',score:11,desc:'มีปากกา 47 ด้าม แต่ไม่มีสีเขียว'},
+  {id:'c09',name:'แชมป์ลาป่วย',emoji:'🤒',rarity:'common',score:16,desc:'สุขภาพดีมากแต่ยังลาป่วยได้'},
+  {id:'c10',name:'พนักงานหิวตลอดเวลา',emoji:'🍱',rarity:'common',score:12,desc:'นาฬิกาชีวิตตรงกับเวลาอาหาร'},
+  {id:'c11',name:'นักบ่น WiFi',emoji:'📶',rarity:'common',score:10,desc:'WiFi ช้า = ทำงานช้า (เหตุผลดี)'},
+  {id:'c12',name:'ผู้รีบกลับบ้านตรงเวลา',emoji:'🏃',rarity:'common',score:13,desc:'กดปิดคอมก่อนนาฬิกาดัง'},
+  {id:'c13',name:'ผู้เชี่ยวชาญ Copy-Paste',emoji:'📋',rarity:'common',score:15,desc:'Ctrl+C Ctrl+V ระดับเทพ'},
+  {id:'c14',name:'นักฟอร์เวิร์ดอีเมล',emoji:'📧',rarity:'common',score:11,desc:'ฟอร์เวิร์ดโดยไม่อ่าน'},
+  {id:'c15',name:'ผู้หาที่จอดรถไม่ได้',emoji:'🚗',rarity:'common',score:10,desc:'มาสายเพราะหาที่จอดรถ (ทุกวัน)'},
+
+  // RARE (25%) - score 80-150
+  {id:'r01',name:'ผู้ตอบอีเมลสายฟ้า',emoji:'⚡',rarity:'rare',score:80,desc:'ตอบอีเมลภายใน 3 วินาที'},
+  {id:'r02',name:'นักรอดจากโอที',emoji:'🌙',rarity:'rare',score:85,desc:'โอทีทุกคืนยังยิ้มได้ตอนเช้า'},
+  {id:'r03',name:'ระดับกาแฟสูงสุด',emoji:'☕',rarity:'rare',score:90,desc:'กาแฟคือเลือด เลือดคือกาแฟ'},
+  {id:'r04',name:'นักจัดประชุมมืออาชีพ',emoji:'📅',rarity:'rare',score:88,desc:'ปฏิทินเต็มแต่ทุกอย่างเป็นระเบียบ'},
+  {id:'r05',name:'นักรอดเส้นตาย',emoji:'⏰',rarity:'rare',score:95,desc:'ส่งงานตรงเวลาแบบหวุดหวิดทุกครั้ง'},
+  {id:'r06',name:'ผู้ช่วยชีวิตการนำเสนอ',emoji:'📊',rarity:'rare',score:100,desc:'PPT ล่มก็แก้ได้ใน 2 นาที'},
+  {id:'r07',name:'เซียน Excel สูตร',emoji:'📉',rarity:'rare',score:110,desc:'VLOOKUP คือลมหายใจ'},
+  {id:'r08',name:'ผู้ดูแลต้นไม้ออฟฟิศ',emoji:'🌱',rarity:'rare',score:82,desc:'ต้นไม้ตายแล้วฟื้นได้เพราะเขา'},
+  {id:'r09',name:'โปรทำงานจากบ้าน',emoji:'🏠',rarity:'rare',score:120,desc:'ประชุม Zoom ใส่สูทแต่สวมกางเกงขาสั้น'},
+  {id:'r10',name:'ผู้เชี่ยวชาญ Google Meet',emoji:'📹',rarity:'rare',score:95,desc:'เปิดกล้องทุกครั้ง ต่างจากคนอื่น'},
+
+  // SSR (10%) - score 300-600
+  {id:'s01',name:'เจ้าพ่อแก้ Bug',emoji:'🐛',rarity:'ssr',score:350,desc:'Bug ที่คนอื่นแก้ 3 วัน เขาแก้ใน 10 นาที'},
+  {id:'s02',name:'ขุนพลการประชุม',emoji:'💼',rarity:'ssr',score:380,desc:'เข้าประชุมแล้วทุกอย่างสำเร็จ'},
+  {id:'s03',name:'ผู้พิฆาตเส้นตาย',emoji:'💀',rarity:'ssr',score:400,desc:'Deadline คือแค่วันที่ในปฏิทิน'},
+  {id:'s04',name:'ตำนาน Code Review',emoji:'👁️',rarity:'ssr',score:420,desc:'หา Bug ใน Code Review ที่คนอื่นมองข้าม'},
+  {id:'s05',name:'นักสื่อสารกับลูกค้า',emoji:'🤝',rarity:'ssr',score:500,desc:'ลูกค้าโกรธก็ยิ้มได้ ใจเย็นเหมือนเครื่องปรับอากาศ'},
+  {id:'s06',name:'พ่อมดตาราง Pivot',emoji:'🔮',rarity:'ssr',score:450,desc:'Pivot Table ซับซ้อนแค่ไหนก็ทำได้'},
+  {id:'s07',name:'เจ้าพ่อ Sprint',emoji:'🏃',rarity:'ssr',score:380,desc:'Sprint ทุกรอบสำเร็จ 100%'},
+  {id:'s08',name:'นักเขียน Documentation',emoji:'📝',rarity:'ssr',score:360,desc:'Documentation สวยงามอ่านรู้เรื่อง ของหายาก'},
+  {id:'s09',name:'ผู้เชี่ยวชาญ Agile',emoji:'🔄',rarity:'ssr',score:400,desc:'ทำ Agile จริงๆ ไม่ใช่แค่พูด'},
+  {id:'s10',name:'นักเทส Unit Test',emoji:'✅',rarity:'ssr',score:500,desc:'Coverage 100% ทุกครั้ง'},
+
+  // UR (4%) - score 1000-2000
+  {id:'u01',name:'หัวหน้าใจเย็น',emoji:'🧘',rarity:'ur',score:1200,desc:'ไม่เคยตะโกน แม้ Server จะล่ม Production'},
+  {id:'u02',name:'QA ในตำนาน',emoji:'🦅',rarity:'ur',score:1500,desc:'หา Bug ที่ Dev ไม่รู้ว่ามี'},
+  {id:'u03',name:'นักพัฒนาอัจฉริยะเงียบ',emoji:'🦊',rarity:'ur',score:1800,desc:'ไม่พูดมาก แต่ Code ปรมาจารย์'},
+  {id:'u04',name:'อินเทิร์นพลังงานไม่หมด',emoji:'⚡',rarity:'ur',score:1000,desc:'ทำงาน 16 ชม. ยังแฮปปี้'},
+  {id:'u05',name:'เจ้าพ่อสมดุลชีวิต',emoji:'⚖️',rarity:'ur',score:1600,desc:'Work-Life Balance ที่แท้จริง ไม่ใช่แค่ในสไลด์'},
+  {id:'u06',name:'ผู้ Deploy ไม่กลัว',emoji:'🚀',rarity:'ur',score:2000,desc:'Deploy วันศุกร์ตอนบ่ายได้โดยไม่สั่น'},
+
+  // MYTHIC (1%) - score 5000+
+  {id:'m01',name:'พนักงานที่ไม่มีใคร Follow Up',emoji:'👻',rarity:'mythic',score:5000,desc:'อยู่บริษัท 5 ปี ไม่มีใครรู้ว่าทำอะไร แต่ยังได้โบนัส'},
+  {id:'m02',name:'Deploy ครั้งเดียวสำเร็จ',emoji:'🎯',rarity:'mythic',score:7777,desc:'Push ไปตรงๆ ไม่มี Bug ไม่ต้อง Rollback'},
+  {id:'m03',name:'ลูกค้า Approve ทันที',emoji:'✨',rarity:'mythic',score:6666,desc:'ส่งให้ลูกค้า ลูกค้าบอก Perfect ทุกครั้ง'},
+  {id:'m04',name:'CEO ปรากฏตัวในออฟฟิศ',emoji:'👔',rarity:'mythic',score:9999,desc:'สิ่งที่หายากกว่า Unicorn คือ CEO ที่มาทำงานจริงๆ'},
+  {id:'m05',name:'ปล่อยโค้ดไม่มี Bug',emoji:'💎',rarity:'mythic',score:8888,desc:'Zero Bug Release ตั้งแต่ต้นจนจบ Project'},
+  {id:'m06',name:'ประชุมจบตรงเวลา',emoji:'🕐',rarity:'mythic',score:5555,desc:'ประชุม 1 ชั่วโมงจบใน 1 ชั่วโมงจริงๆ'},
+  {id:'m07',name:'ไม่มี Scope Creep',emoji:'🌟',rarity:'mythic',score:6000,desc:'Project สำเร็จตาม Scope เดิม ไม่มีเพิ่มเติม'},
+];
+
+// =============================================
+// RARITY CONFIG
+// =============================================
+const RARITY_CONFIG = {
+  common: {rate:0.60,label:'Common',color:'#aaa'},
+  rare:   {rate:0.25,label:'Rare',color:'#5af'},
+  ssr:    {rate:0.10,label:'SSR',color:'#e44fff'},
+  ur:     {rate:0.04,label:'UR',color:'#ffa500'},
+  mythic: {rate:0.01,label:'Mythic',color:'#ff00ff'},
+};
+
+// =============================================
+// MEME QUOTES
+// =============================================
+const MEME_QUOTES = [
+  '"ระบบกำลังโหลดความโชคดีของคุณ..."',
+  '"ตรวจพบประชุม พลังงานลดลง 80%"',
+  '"HR กำลังจับตาดูคุณ 👁️"',
+  '"กำลัง Deploy ความมั่นใจ..."',
+  '"โชคของคุณแรงกว่า WiFi ออฟฟิศ"',
+  '"กำลังคำนวณความน่าจะเป็น... Error 404"',
+  '"เพื่อนร่วมงานถูก Assign งานให้คุณ"',
+  '"Boss พิมพ์ข้อความอยู่... (5 นาทีแล้ว)"',
+  '"กำลังรีสตาร์ตแรงจูงใจ..."',
+  '"Coffee Level: CRITICAL ⚠️"',
+  '"Deadline ใกล้เข้ามา... ยังไม่เริ่ม"',
+  '"กำลังส่ง Email ด้วยความหวัง..."',
+  '"Meeting cancelled! โชคดีวันนี้"',
+  '"ไฟล์หาย... Backup ไม่มี... RIP"',
+  '"กำลังสแกนอารมณ์ Monday... พบ: แย่มาก"',
+];
+
+// =============================================
+// ACHIEVEMENTS
+// =============================================
+const ACHIEVEMENTS = [
+  {id:'first_pull',icon:'🎲',name:'การสุ่มแรก',desc:'สุ่มครั้งแรกในชีวิต',check:s=>s.totalPulls>=1},
+  {id:'ten_pulls',icon:'💥',name:'10 ครั้ง',desc:'สุ่มครบ 10 ครั้ง',check:s=>s.totalPulls>=10},
+  {id:'hundred_pulls',icon:'💯',name:'100 ครั้ง',desc:'สุ่มครบ 100 ครั้ง',check:s=>s.totalPulls>=100},
+  {id:'first_ssr',icon:'⭐',name:'SSR แรก',desc:'ได้ SSR ครั้งแรก',check:s=>s.stats.highestRarity==='ssr'||s.stats.highestRarity==='ur'||s.stats.highestRarity==='mythic'},
+  {id:'first_ur',icon:'🌟',name:'UR แรก',desc:'ได้ UR ครั้งแรก',check:s=>s.stats.highestRarity==='ur'||s.stats.highestRarity==='mythic'},
+  {id:'first_mythic',icon:'💎',name:'Mythic แรก',desc:'ได้ Mythic ครั้งแรก',check:s=>s.stats.mythicCount>=1},
+  {id:'rich',icon:'💰',name:'ขุนทรัพย์',desc:'มีเหรียญ 50,000+',check:s=>s.coins>=50000},
+  {id:'collector',icon:'📦',name:'นักสะสม',desc:'เก็บตัวละคร 20+ ตัว',check:s=>Object.keys(s.collection).length>=20},
+  {id:'full_collection',icon:'🏆',name:'สะสมครบ!',desc:'เก็บตัวละครครบทุกตัว',check:s=>Object.keys(s.collection).length>=CHARACTERS.length},
+  {id:'broke',icon:'💸',name:'หมดตัว',desc:'ใช้เหรียญไป 10,000+',check:s=>s.stats.totalCoinsSpent>=10000},
+  {id:'lucky',icon:'🍀',name:'โชคดีมาก',desc:'อัตรา SSR+ ถึง 15%+',check:s=>parseFloat(s.stats.luckPercentage)>=15},
+  {id:'mythic3',icon:'👑',name:'ราชาแห่ง Mythic',desc:'ได้ Mythic 3 ตัวขึ้นไป',check:s=>s.stats.mythicCount>=3},
+];
+
+// =============================================
+// GAME STATE
+// =============================================
+let gameState = {
+  nickname:'',
+  coins:5000,
+  totalPulls:0,
+  todayPulls:0,
+  collection:{},
+  luckScore:0,
+  pullHistory:[],
+  loginStreak:0,
+  lastLoginDate:'',
+  lastFreeCoin:0,
+  lastDailyReset:'',
+  isMuted:false,
+  currentFilter:'all',
+  autoPulling:false,
+  stats:{
+    totalCoinsSpent:0,
+    highestRarity:'',
+    mythicCount:0,
+    luckPercentage:'0.00',
+    ssrPlusCount:0,
+  },
+};
+
+const RARITY_ORDER = ['common','rare','ssr','ur','mythic'];
+let autoInterval = null;
+let skipAnim = false;
+
+// =============================================
+// LOCALSTORAGE
+// =============================================
+function saveState(){
+  try{localStorage.setItem('corpRNG_v2',JSON.stringify(gameState));}
+  catch(e){console.warn('Save failed',e);}
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem('corpRNG_v2');
+    if(raw){
+      const saved = JSON.parse(raw);
+      gameState = Object.assign(gameState,saved);
+    }
+  }catch(e){console.warn('Load failed',e);}
+}
+
+// =============================================
+// AUDIO
+// =============================================
+let audioCtx = null;
+function getAudioCtx(){
+  if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  return audioCtx;
+}
+function playTone(freq,dur,type='sine',vol=0.3){
+  if(gameState.isMuted) return;
+  try{
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type=type; osc.frequency.value=freq;
+    gain.gain.setValueAtTime(vol,ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+dur);
+    osc.start(); osc.stop(ctx.currentTime+dur);
+  }catch(e){}
+}
+function playClick(){playTone(800,0.05,'square',0.15);}
+function playGachaSound(){
+  if(gameState.isMuted) return;
+  [300,400,500,600,700].forEach((f,i)=>setTimeout(()=>playTone(f,0.1,'sawtooth',0.1),i*80));
+}
+function playReveal(rarity){
+  const tones={common:[400,500],rare:[500,700,900],ssr:[600,800,1000,1200],ur:[400,600,800,1000,1400],mythic:[300,500,700,1000,1400,1800]};
+  const freqs=tones[rarity]||tones.common;
+  freqs.forEach((f,i)=>setTimeout(()=>playTone(f,0.15,'sine',0.2),i*100));
+}
+function playMythicExplosion(){
+  if(gameState.isMuted) return;
+  [200,300,400,600,800,1000,1400,1800,2200].forEach((f,i)=>setTimeout(()=>playTone(f,0.3,'sawtooth',0.25),i*60));
+}
+function playCoin(){playTone(1000,0.08,'sine',0.2);}
+
+// =============================================
+// PARTICLES
+// =============================================
+const canvas = document.getElementById('particleCanvas');
+const ctx2 = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize',resizeCanvas);
+resizeCanvas();
+
+function initParticles(){
+  particles = [];
+  for(let i=0;i<60;i++){
+    particles.push({
+      x:Math.random()*canvas.width,
+      y:Math.random()*canvas.height,
+      r:Math.random()*2+0.5,
+      vx:(Math.random()-0.5)*0.3,
+      vy:(Math.random()-0.5)*0.3,
+      alpha:Math.random()*0.5+0.1,
+      color:['#00f5ff','#9d00ff','#ff00a8','#00ff88','#ffe600'][Math.floor(Math.random()*5)],
+    });
+  }
+}
+
+function animateParticles(){
+  ctx2.clearRect(0,0,canvas.width,canvas.height);
+  // Draw grid lines
+  ctx2.strokeStyle='rgba(0,245,255,0.03)';
+  ctx2.lineWidth=1;
+  for(let x=0;x<canvas.width;x+=60){
+    ctx2.beginPath();ctx2.moveTo(x,0);ctx2.lineTo(x,canvas.height);ctx2.stroke();
+  }
+  for(let y=0;y<canvas.height;y+=60){
+    ctx2.beginPath();ctx2.moveTo(0,y);ctx2.lineTo(canvas.width,y);ctx2.stroke();
+  }
+  // Draw particles
+  particles.forEach(p=>{
+    ctx2.beginPath();
+    ctx2.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx2.fillStyle=p.color;
+    ctx2.globalAlpha=p.alpha;
+    ctx2.fill();
+    ctx2.globalAlpha=1;
+    p.x+=p.vx; p.y+=p.vy;
+    if(p.x<0)p.x=canvas.width;
+    if(p.x>canvas.width)p.x=0;
+    if(p.y<0)p.y=canvas.height;
+    if(p.y>canvas.height)p.y=0;
+  });
+  requestAnimationFrame(animateParticles);
+}
+
+// =============================================
+// GACHA LOGIC
+// =============================================
+function rollRarity(){
+  const r = Math.random();
+  if(r < 0.01) return 'mythic';
+  if(r < 0.05) return 'ur';
+  if(r < 0.15) return 'ssr';
+  if(r < 0.40) return 'rare';
+  return 'common';
+}
+
+function rollCharacter(){
+  const rarity = rollRarity();
+  const pool = CHARACTERS.filter(c=>c.rarity===rarity);
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+function processResult(chars){
+  let newChars = [];
+  chars.forEach(char=>{
+    if(!gameState.collection[char.id]){
+      gameState.collection[char.id]=0;
+      newChars.push(char.id);
+    }
+    gameState.collection[char.id]++;
+    // Track rarity
+    const ri = RARITY_ORDER.indexOf(char.rarity);
+    const curRi = RARITY_ORDER.indexOf(gameState.stats.highestRarity);
+    if(ri > curRi) gameState.stats.highestRarity = char.rarity;
+    if(char.rarity==='mythic'){
+      gameState.stats.mythicCount++;
+      showAnnouncement(`🎉 ${gameState.nickname} ได้รับ ${char.name}!`);
+      playMythicExplosion();
+      triggerRainbowFlash();
+    }
+    if(['ssr','ur','mythic'].includes(char.rarity)){
+      gameState.stats.ssrPlusCount++;
+    }
+    gameState.luckScore += char.score;
+  });
+  // Update luck %
+  const sr = gameState.stats.ssrPlusCount;
+  gameState.stats.luckPercentage = gameState.totalPulls>0?(sr/gameState.totalPulls*100).toFixed(2):'0.00';
+  // Update pull history
+  chars.forEach(c=>{
+    gameState.pullHistory.unshift({char:c,time:Date.now()});
+  });
+  if(gameState.pullHistory.length>50) gameState.pullHistory=gameState.pullHistory.slice(0,50);
+  checkAchievements();
+  updateLeaderboard();
+  saveState();
+  return newChars;
+}
+
+// =============================================
+// PULL FUNCTIONS
+// =============================================
+const GACHA_MESSAGES = [
+  'กำลังสแกนข้อมูลพนักงาน...',
+  'กำลังคำนวณโชค...',
+  'ติดต่อฝ่าย HR อยู่...',
+  'ตรวจสอบ Performance Review...',
+  'เปิดไฟล์ลับของ CEO...',
+  'โหลด Database พนักงาน...',
+];
+
+function doGachaAnimation(count, onDone){
+  skipAnim = false;
+  const overlay = document.getElementById('gachaOverlay');
+  overlay.style.display='flex';
+  playGachaSound();
+  let msgIdx=0;
+  const txt = document.getElementById('gachaStatusText');
+  const ivl = setInterval(()=>{
+    txt.textContent=GACHA_MESSAGES[msgIdx%GACHA_MESSAGES.length];
+    msgIdx++;
+  },400);
+  const delay = skipAnim ? 100 : (count===1 ? 1800 : 2200);
+  setTimeout(()=>{
+    clearInterval(ivl);
+    overlay.style.display='none';
+    onDone();
+  }, delay);
+}
+
+function singlePull(){
+  if(gameState.coins < 100){showToast('เหรียญไม่พอ! 😢');return;}
+  playClick();
+  gameState.coins -= 100;
+  gameState.stats.totalCoinsSpent += 100;
+  gameState.totalPulls++;
+  gameState.todayPulls++;
+  updateCoinsDisplay();
+  doGachaAnimation(1,()=>{
+    const char = rollCharacter();
+    const newChars = processResult([char]);
+    showResult([char],newChars);
+    updateUI();
+  });
+}
+
+function tenPull(){
+  if(gameState.coins < 900){showToast('เหรียญไม่พอ! 😢');return;}
+  playClick();
+  gameState.coins -= 900;
+  gameState.stats.totalCoinsSpent += 900;
+  gameState.totalPulls += 10;
+  gameState.todayPulls += 10;
+  updateCoinsDisplay();
+  doGachaAnimation(10,()=>{
+    const chars = Array.from({length:10},()=>rollCharacter());
+    const newChars = processResult(chars);
+    showResult(chars,newChars);
+    updateUI();
+  });
+}
+
+function skipAnimation(){
+  skipAnim=true;
+  const overlay=document.getElementById('gachaOverlay');
+  overlay.style.display='none';
+}
+
+// =============================================
+// RESULT DISPLAY
+// =============================================
+function showResult(chars,newCharIds){
+  const overlay = document.getElementById('resultOverlay');
+  const grid = document.getElementById('resultGrid');
+  const summary = document.getElementById('resultSummary');
+  grid.innerHTML='';
+
+  // Sort by rarity
+  chars.sort((a,b)=>RARITY_ORDER.indexOf(b.rarity)-RARITY_ORDER.indexOf(a.rarity));
+
+  // Summary text
+  const rarityCount={};
+  chars.forEach(c=>{rarityCount[c.rarity]=(rarityCount[c.rarity]||0)+1;});
+  const parts=[];
+  ['mythic','ur','ssr','rare','common'].forEach(r=>{
+    if(rarityCount[r]) parts.push(`${RARITY_CONFIG[r].label} x${rarityCount[r]}`);
+  });
+  summary.textContent=parts.join(' · ');
+
+  chars.forEach((char,i)=>{
+    const isNew=newCharIds.includes(char.id);
+    const card=document.createElement('div');
+    card.className=`result-card card-${char.rarity}${isNew?' new-char':''}`;
+    card.style.animationDelay=`${i*0.06}s`;
+    card.innerHTML=`
+      <span class="char-emoji">${char.emoji}</span>
+      <div class="char-name">${char.name}</div>
+      <span class="char-rarity-badge badge-${char.rarity}">${RARITY_CONFIG[char.rarity].label}</span>
+      <div style="font-size:.62rem;color:rgba(255,255,255,0.35);margin-top:.2rem;">${char.desc}</div>
+    `;
+    grid.appendChild(card);
+    setTimeout(()=>playReveal(char.rarity),i*80);
+  });
+
+  // Screen shake for UR+
+  const hasUR = chars.some(c=>['ur','mythic'].includes(c.rarity));
+  if(hasUR){
+    document.getElementById('app').classList.add('screen-shake');
+    setTimeout(()=>document.getElementById('app').classList.remove('screen-shake'),500);
+  }
+
+  overlay.style.display='flex';
+}
+
+function closeResult(){
+  document.getElementById('resultOverlay').style.display='none';
+  renderPullHistory();
+}
+
+// =============================================
+// RAINBOW FLASH
+// =============================================
+function triggerRainbowFlash(){
+  const el=document.getElementById('rainbowFlash');
+  el.style.background='linear-gradient(135deg,rgba(255,0,200,0.3),rgba(255,200,0,0.3),rgba(0,200,255,0.3))';
+  el.style.opacity='1';
+  el.style.animation='rainbow 0.5s linear infinite';
+  setTimeout(()=>{
+    el.style.opacity='0';
+    el.style.animation='none';
+  },2000);
+}
+
+// =============================================
+// COINS
+// =============================================
+function getFreeCoinCooldown(){return 5*60*1000;}// 5 minutes
+
+function getFreeCoins(){
+  const now=Date.now();
+  const elapsed=now-gameState.lastFreeCoin;
+  if(elapsed<getFreeCoinCooldown()){
+    const remaining=Math.ceil((getFreeCoinCooldown()-elapsed)/1000);
+    const m=Math.floor(remaining/60),s=remaining%60;
+    showToast(`⏳ รอ ${m}:${s.toString().padStart(2,'0')} นาที`);
+    return;
+  }
+  const amount=Math.floor(Math.random()*400)+100;
+  gameState.coins+=amount;
+  gameState.lastFreeCoin=now;
+  playCoin();
+  showCoinAnimation(amount);
+  showToast(`🎁 ได้รับ +${amount.toLocaleString()} เหรียญ!`);
+  saveState();
+  updateCoinsDisplay();
+  startFreeTimer();
+}
+
+function showCoinAnimation(amount){
+  const el=document.createElement('div');
+  el.className='floating-coin';
+  el.textContent=`+${amount.toLocaleString()} 🪙`;
+  el.style.left=Math.random()*60+20+'%';
+  el.style.bottom='120px';
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),1600);
+}
+
+function startFreeTimer(){
+  const btn=document.getElementById('freeCoinBtn');
+  const timerEl=document.getElementById('freeTimer');
+  const update=()=>{
+    const now=Date.now();
+    const elapsed=now-gameState.lastFreeCoin;
+    const remaining=getFreeCoinCooldown()-elapsed;
+    if(remaining<=0){
+      btn.disabled=false;
+      timerEl.textContent='';
+    }else{
+      btn.disabled=true;
+      const m=Math.floor(remaining/60000),s=Math.floor((remaining%60000)/1000);
+      timerEl.textContent=`⏳ เหรียญฟรีอีก ${m}:${s.toString().padStart(2,'0')} นาที`;
+    }
+  };
+  update();
+  clearInterval(window._freeTimer);
+  window._freeTimer=setInterval(update,1000);
+}
+
+function showShop(){playClick();document.getElementById('shopOverlay').style.display='flex';}
+function closeShop(){document.getElementById('shopOverlay').style.display='none';}
+
+const PACKS={
+  intern:1000,overtime:5000,ceo:20000,mythic:99999
+};
+function buyPack(type){
+  const amount=PACKS[type];
+  gameState.coins+=amount;
+  playCoin();
+  showCoinAnimation(amount);
+  showToast(`💰 ได้รับ +${amount.toLocaleString()} เหรียญ!`);
+  closeShop();
+  updateCoinsDisplay();
+  saveState();
+}
+
+// =============================================
+// AUTO PULL
+// =============================================
+function toggleAutoPull(){
+  gameState.autoPulling=!gameState.autoPulling;
+  const btn=document.getElementById('autoBtn');
+  if(gameState.autoPulling){
+    btn.classList.add('active');
+    btn.textContent='🛑 หยุด Auto';
+    autoInterval=setInterval(()=>{
+      if(gameState.coins>=900) tenPull();
+      else{toggleAutoPull();showToast('Auto หยุด: เหรียญไม่พอ');}
+    },3000);
+  }else{
+    btn.classList.remove('active');
+    btn.textContent='🔄 Auto x10';
+    clearInterval(autoInterval);
+  }
+}
+
+// =============================================
+// ANNOUNCEMENTS
+// =============================================
+function showAnnouncement(msg){
+  const el=document.getElementById('announcement');
+  el.textContent=msg;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),4000);
+}
+
+// =============================================
+// TOASTS
+// =============================================
+function showToast(msg){
+  const toast=document.createElement('div');
+  toast.className='toast';
+  toast.textContent=msg;
+  document.body.appendChild(toast);
+  setTimeout(()=>toast.remove(),3200);
+}
+
+// =============================================
+// LEADERBOARD
+// =============================================
+function updateLeaderboard(){
+  const today=getDateStr();
+  let lb=getLB();
+  const entry={
+    name:gameState.nickname,
+    score:gameState.luckScore,
+    pulls:gameState.totalPulls,
+    mythic:gameState.stats.mythicCount,
+    date:today,
+  };
+  const idx=lb.findIndex(e=>e.name===gameState.nickname);
+  if(idx>=0){
+    lb[idx].score=Math.max(lb[idx].score,entry.score);
+    lb[idx].pulls=Math.max(lb[idx].pulls,entry.pulls);
+    lb[idx].mythic=Math.max(lb[idx].mythic,entry.mythic);
+  }else{
+    lb.push(entry);
+  }
+  lb.sort((a,b)=>b.score-a.score);
+  if(lb.length>20) lb=lb.slice(0,20);
+  saveLB(lb);
+}
+
+function getLB(){
+  try{return JSON.parse(localStorage.getItem('corpRNG_lb')||'[]');}catch(e){return [];}
+}
+function saveLB(lb){
+  try{localStorage.setItem('corpRNG_lb',JSON.stringify(lb));}catch(e){}
+}
+function getDateStr(){return new Date().toISOString().split('T')[0];}
+
+// =============================================
+// DAILY RESET
+// =============================================
+function checkDailyReset(){
+  const today=getDateStr();
+  if(gameState.lastDailyReset!==today){
+    gameState.lastDailyReset=today;
+    gameState.todayPulls=0;
+    // Reset daily LB entries older than today
+    const lb=getLB().filter(e=>e.date===today);
+    saveLB(lb);
+    saveState();
+    checkLoginStreak();
+    if(!sessionStorage.getItem('dailyShown')){
+      sessionStorage.setItem('dailyShown','1');
+      setTimeout(()=>showDailyReward(),1500);
+    }
+  }
+}
+
+function checkLoginStreak(){
+  const today=getDateStr();
+  const yesterday=new Date();
+  yesterday.setDate(yesterday.getDate()-1);
+  const yd=yesterday.toISOString().split('T')[0];
+  if(gameState.lastLoginDate===yd){
+    gameState.loginStreak++;
+  }else if(gameState.lastLoginDate!==today){
+    gameState.loginStreak=1;
+  }
+  gameState.lastLoginDate=today;
+  saveState();
+}
+
+function showDailyReward(){
+  const streak=gameState.loginStreak||1;
+  const amount=300+streak*100;
+  document.getElementById('dailyRewardAmount').textContent=`+${amount.toLocaleString()} 🪙`;
+  document.getElementById('dailyStreakText').textContent=`วันที่ ${streak} ติดต่อกัน 🔥`;
+  document.getElementById('dailyOverlay').style.display='flex';
+}
+
+function claimDaily(){
+  const streak=gameState.loginStreak||1;
+  const amount=300+streak*100;
+  gameState.coins+=amount;
+  playCoin();
+  showCoinAnimation(amount);
+  document.getElementById('dailyOverlay').style.display='none';
+  updateCoinsDisplay();
+  showToast(`🎁 รับรางวัลวันที่ ${streak} แล้ว!`);
+  saveState();
+  updateRewardsTab();
+}
+
+function claimDailyManual(){
+  const claimed=sessionStorage.getItem('dailyClaimed');
+  if(claimed){showToast('รับรางวัลวันนี้แล้ว! 😊');return;}
+  sessionStorage.setItem('dailyClaimed','1');
+  claimDaily();
+}
+
+// =============================================
+// MUTE
+// =============================================
+function toggleMute(){
+  gameState.isMuted=!gameState.isMuted;
+  document.getElementById('muteBtn').textContent=gameState.isMuted?'🔇':'🔊';
+  saveState();
+}
+
+// =============================================
+// ACHIEVEMENTS
+// =============================================
+function checkAchievements(){
+  renderAchievements();
+}
+
+function renderAchievements(){
+  const grid=document.getElementById('achievementGrid');
+  if(!grid) return;
+  grid.innerHTML='';
+  ACHIEVEMENTS.forEach(ach=>{
+    const unlocked=ach.check(gameState);
+    const el=document.createElement('div');
+    el.className=`achievement-card${unlocked?' unlocked':''}`;
+    el.innerHTML=`
+      <span class="ach-icon ${unlocked?'':'ach-locked'}">${ach.icon}</span>
+      <div class="ach-name">${ach.name}</div>
+      <div class="ach-desc">${ach.desc}</div>
+    `;
+    grid.appendChild(el);
+  });
+}
+
+// =============================================
+// UI UPDATE FUNCTIONS
+// =============================================
+function updateCoinsDisplay(){
+  const el=document.getElementById('coinsAmount');
+  if(el) el.textContent=Math.floor(gameState.coins).toLocaleString();
+}
+
+function updateTopBar(){
+  const name=document.getElementById('playerNameDisplay');
+  const sub=document.getElementById('playerSubDisplay');
+  const total=CHARACTERS.length;
+  const collected=Object.keys(gameState.collection).length;
+  if(name) name.textContent=gameState.nickname;
+  if(sub) sub.textContent=`${collected}/${total} · ${gameState.totalPulls} pulls · Score:${gameState.luckScore.toLocaleString()}`;
+  updateCoinsDisplay();
+  // Avatar emoji based on top rarity
+  const avatarMap={mythic:'💎',ur:'⭐',ssr:'🌟',rare:'✨',common:'😊'};
+  document.getElementById('playerAvatar').textContent=avatarMap[gameState.stats.highestRarity]||'😊';
+}
+
+function updateUI(){
+  updateTopBar();
+  updateCollectionProgress();
+  updateStats();
+  updateRewardsTab();
+  renderAchievements();
+}
+
+function updateCollectionProgress(){
+  const total=CHARACTERS.length;
+  const collected=Object.keys(gameState.collection).length;
+  const pct=Math.round(collected/total*100);
+  const progEl=document.getElementById('collectionProgress');
+  const barEl=document.getElementById('collectionProgressBar');
+  if(progEl) progEl.textContent=`${collected} / ${total}`;
+  if(barEl) barEl.style.width=pct+'%';
+}
+
+function updateStats(){
+  const s=gameState.stats;
+  setText('stat-pulls',gameState.totalPulls.toLocaleString());
+  setText('stat-spent',s.totalCoinsSpent.toLocaleString());
+  setText('stat-mythic',s.mythicCount);
+  setText('stat-luck',s.luckPercentage+'%');
+  setText('stat-collected',Object.keys(gameState.collection).length);
+  const rarityLabels={common:'Common',rare:'Rare',ssr:'SSR',ur:'UR',mythic:'Mythic',''  :'-'};
+  setText('stat-best',rarityLabels[s.highestRarity]||'-');
+}
+
+function setText(id,val){
+  const el=document.getElementById(id);
+  if(el) el.textContent=val;
+}
+
+function updateRewardsTab(){
+  const streak=gameState.loginStreak||1;
+  const claimed=sessionStorage.getItem('dailyClaimed');
+  const statusEl=document.getElementById('dailyStatusText');
+  const claimBtn=document.getElementById('claimDailyBtn');
+  if(statusEl){
+    if(claimed){
+      statusEl.textContent=`✅ รับรางวัลวันนี้แล้ว (Streak: ${streak} วัน 🔥)`;
+      if(claimBtn){claimBtn.disabled=true;claimBtn.style.opacity='.5';}
+    }else{
+      statusEl.textContent=`🎁 มีรางวัลรอรับ! (Streak: ${streak} วัน 🔥)`;
+      if(claimBtn){claimBtn.disabled=false;claimBtn.style.opacity='1';}
+    }
+  }
+  setText('info-coins',Math.floor(gameState.coins).toLocaleString());
+  setText('info-streak',(gameState.loginStreak||1)+' วัน');
+  setText('info-today-pulls',gameState.todayPulls+' ครั้ง');
+  setText('info-score',gameState.luckScore.toLocaleString());
+  renderQuotes();
+}
+
+function renderQuotes(){
+  const el=document.getElementById('quotesList');
+  if(!el) return;
+  el.innerHTML='';
+  const shown=MEME_QUOTES.slice().sort(()=>Math.random()-.5).slice(0,5);
+  shown.forEach(q=>{
+    const d=document.createElement('div');
+    d.style.cssText='font-size:.82rem;color:rgba(255,255,255,0.5);padding:.4rem .6rem;background:rgba(255,255,255,0.03);border-radius:8px;border-left:2px solid rgba(0,245,255,0.3);font-style:italic;';
+    d.textContent=q;
+    el.appendChild(d);
+  });
+}
+
+// =============================================
+// MEME QUOTE ROTATION
+// =============================================
+function rotateMemeQuote(){
+  const el=document.getElementById('memeQuote');
+  if(el){
+    el.style.opacity='0';
+    setTimeout(()=>{
+      el.textContent=MEME_QUOTES[Math.floor(Math.random()*MEME_QUOTES.length)];
+      el.style.opacity='1';
+    },300);
+    el.style.transition='opacity .3s';
+  }
+}
+
+// =============================================
+// PULL HISTORY
+// =============================================
+function renderPullHistory(){
+  const el=document.getElementById('pullHistory');
+  if(!el) return;
+  if(!gameState.pullHistory.length){
+    el.innerHTML='<div style="text-align:center;color:rgba(255,255,255,0.3);font-size:.85rem;padding:1rem;">ยังไม่มีประวัติการสุ่ม</div>';
+    return;
+  }
+  el.innerHTML=gameState.pullHistory.slice(0,20).map(entry=>{
+    const c=entry.char;
+    const time=new Date(entry.time);
+    const timeStr=`${time.getHours().toString().padStart(2,'0')}:${time.getMinutes().toString().padStart(2,'0')}`;
+    return `<div class="history-item">
+      <span class="history-emoji">${c.emoji}</span>
+      <div class="history-info">
+        <div class="history-name">${c.name}</div>
+        <div class="history-rarity" style="color:${RARITY_CONFIG[c.rarity].color};">${RARITY_CONFIG[c.rarity].label}</div>
+      </div>
+      <div style="font-size:.7rem;color:rgba(255,255,255,0.3);">${timeStr}</div>
+    </div>`;
+  }).join('');
+}
+
+function clearHistory(){
+  gameState.pullHistory=[];
+  saveState();
+  renderPullHistory();
+}
+
+// =============================================
+// COLLECTION RENDER
+// =============================================
+let currentFilter='all';
+function setFilter(f){
+  currentFilter=f;
+  document.querySelectorAll('.filter-chip').forEach(c=>{
+    c.classList.toggle('active',c.dataset.filter===f);
+  });
+  renderCollection();
+}
+
+function renderCollection(){
+  const grid=document.getElementById('collectionGrid');
+  if(!grid) return;
+  const search=(document.getElementById('collectionSearch')?.value||'').toLowerCase();
+  let chars=CHARACTERS;
+  if(currentFilter!=='all') chars=chars.filter(c=>c.rarity===currentFilter);
+  if(search) chars=chars.filter(c=>c.name.toLowerCase().includes(search)||c.desc.toLowerCase().includes(search));
+  grid.innerHTML='';
+  chars.forEach(char=>{
+    const owned=gameState.collection[char.id]||0;
+    const el=document.createElement('div');
+    el.className=`col-card card-${char.rarity}${!owned?' locked':''}`;
+    el.title=`${char.name}\n${char.desc}`;
+    el.innerHTML=`
+      ${owned>1?`<div class="char-count">x${owned}</div>`:''}
+      <span class="char-emoji">${char.emoji}</span>
+      <div class="char-name">${char.name}</div>
+      <div style="font-size:.6rem;margin-top:.2rem;color:${RARITY_CONFIG[char.rarity].color};">${RARITY_CONFIG[char.rarity].label}</div>
+    `;
+    grid.appendChild(el);
+  });
+  updateCollectionProgress();
+}
+
+// =============================================
+// LEADERBOARD RENDER
+// =============================================
+let lbTab='score';
+function switchLbTab(tab){
+  lbTab=tab;
+  ['score','pulls','mythic'].forEach(t=>{
+    const btn=document.getElementById(`lb-tab-${t}`);
+    if(btn) btn.classList.toggle('active',t===tab);
+  });
+  renderLeaderboard();
+}
+
+function renderLeaderboard(){
+  const el=document.getElementById('leaderboardContent');
+  if(!el) return;
+  let lb=getLB();
+
+  // Sort based on tab
+  if(lbTab==='pulls') lb.sort((a,b)=>b.pulls-a.pulls);
+  else if(lbTab==='mythic') lb.sort((a,b)=>b.mythic-a.mythic);
+  else lb.sort((a,b)=>b.score-a.score);
+
+  // Update reset timer
+  const resetEl=document.getElementById('lbResetTime');
+  if(resetEl){
+    const now=new Date();
+    const midnight=new Date();
+    midnight.setHours(24,0,0,0);
+    const diff=midnight-now;
+    const h=Math.floor(diff/3600000),m=Math.floor((diff%3600000)/60000);
+    resetEl.textContent=`รีเซ็ตใน ${h}:${m.toString().padStart(2,'0')} ชม.`;
+  }
+
+  if(!lb.length){
+    el.innerHTML='<div style="text-align:center;color:rgba(255,255,255,0.3);padding:2rem;">ยังไม่มีข้อมูล</div>';
+    return;
+  }
+
+  const rankEmoji=['🥇','🥈','🥉'];
+  el.innerHTML=lb.slice(0,10).map((entry,i)=>{
+    const rankClass=i<3?`rank-${i+1}`:'rank-other';
+    const value=lbTab==='pulls'?`${entry.pulls} pulls`:
+                 lbTab==='mythic'?`${entry.mythic} Mythic`:
+                 `${(entry.score||0).toLocaleString()} pts`;
+    return `<div class="lb-card ${rankClass}">
+      <div class="lb-rank">${rankEmoji[i]||`#${i+1}`}</div>
+      <div class="lb-avatar" style="background:linear-gradient(135deg,var(--neon-cyan),var(--neon-purple));">
+        ${entry.name?entry.name[0].toUpperCase():'?'}
+      </div>
+      <div class="lb-info">
+        <div class="lb-name">${entry.name||'ไม่ระบุชื่อ'}</div>
+        <div class="lb-detail">${entry.pulls||0} pulls · Mythic ${entry.mythic||0}</div>
+      </div>
+      <div class="lb-score">${value}</div>
+    </div>`;
+  }).join('');
+}
+
+// =============================================
+// TAB SWITCHING
+// =============================================
+const TAB_IDS=['gacha','collection','leaderboard','stats','rewards'];
+function switchTab(tab){
+  playClick();
+  TAB_IDS.forEach(t=>{
+    const content=document.getElementById(`tab-content-${t}`);
+    const btn=document.getElementById(`tab-${t}`);
+    if(content) content.style.display=t===tab?'block':'none';
+    if(btn) btn.classList.toggle('active',t===tab);
+  });
+  if(tab==='collection'){renderCollection();}
+  if(tab==='leaderboard'){renderLeaderboard();}
+  if(tab==='stats'){updateStats();renderAchievements();}
+  if(tab==='rewards'){updateRewardsTab();}
+}
+
+// =============================================
+// NICKNAME SUBMIT
+// =============================================
+function submitNickname(){
+  const val=document.getElementById('nicknameInput').value.trim();
+  if(!val){showToast('กรุณาใส่ชื่อ!');return;}
+  if(val.length<2){showToast('ชื่อสั้นเกินไป!');return;}
+  gameState.nickname=val;
+  saveState();
+  document.getElementById('nicknameModal').style.display='none';
+  document.getElementById('app').style.display='flex';
+  startGame();
+}
+
+// =============================================
+// INIT / START
+// =============================================
+const LOADING_TIPS=[
+  'กำลังโหลดข้อมูลพนักงาน...',
+  'กำลัง Compile ความโชคดี...',
+  'ติดต่อฝ่าย HR อยู่...',
+  'กำลัง Deploy ระบบกาชา...',
+  'โหลด Talent Database...',
+];
+
+window.addEventListener('load',()=>{
+  loadState();
+  initParticles();
+  animateParticles();
+
+  // Loading screen
+  let tipIdx=0;
+  const tipIvl=setInterval(()=>{
+    document.getElementById('loadingTip').textContent=LOADING_TIPS[tipIdx%LOADING_TIPS.length];
+    tipIdx++;
+  },400);
+
+  setTimeout(()=>{
+    clearInterval(tipIvl);
+    const ls=document.getElementById('loadingScreen');
+    ls.style.opacity='0';
+    setTimeout(()=>{
+      ls.style.display='none';
+      if(!gameState.nickname){
+        document.getElementById('nicknameModal').style.display='flex';
+      }else{
+        document.getElementById('app').style.display='flex';
+        startGame();
+      }
+    },500);
+  },2200);
+});
+
+function startGame(){
+  checkDailyReset();
+  updateUI();
+  startFreeTimer();
+  renderPullHistory();
+  rotateMemeQuote();
+  setInterval(rotateMemeQuote,8000);
+  // Mute button
+  document.getElementById('muteBtn').textContent=gameState.isMuted?'🔇':'🔊';
+  // Enter key for nickname
+  document.getElementById('nicknameInput')?.addEventListener('keydown',e=>{
+    if(e.key==='Enter') submitNickname();
+  });
+}
+
+// Nickname input enter key (pre-init)
+document.addEventListener('DOMContentLoaded',()=>{
+  const inp=document.getElementById('nicknameInput');
+  if(inp) inp.addEventListener('keydown',e=>{if(e.key==='Enter')submitNickname();});
+});
+</script>
+</body>
+</html>
